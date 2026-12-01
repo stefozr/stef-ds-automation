@@ -221,8 +221,10 @@ async function planExternal(model, damage, options) {
   const group = minion && model.combatGroups?.size === 1 ? (model.combatGroup ?? null) : null;
   // Never held: Stamina loss, collision / fall damage of a forced move run here or on another client (every Combat
   // Tools move opens its window in forcedGate, §3.12; no fallback on Combat Tools' FM flag, which is never cleared
-  // when a move throws: forced-movement-engine.mjs:1751, 2565-2570), and minions in a squad (DSM:1655-1665).
-  const noHold = staminaLoss || fmWindowsCover(localFm, actor, options)
+  // when a move throws: forced-movement-engine.mjs:1751, 2555-2560), and minions in a squad (DSM:1655-1665).
+  // Combat Tools 2.2.7: a fall inside a move is the system's Falling message, applied by the primary GM after the move's
+  // window has closed. Its damage (also to a creature fallen onto) carries `dsctFall` (DSCT/helpers.mjs:187): part of the move.
+  const noHold = staminaLoss || options?.dsctFall === true || fmWindowsCover(localFm, actor, options)
     || (isActiveGM() && remoteFmCovers(actor, options)) || minion;
   // A Shift+Click half mark is this call's even when the half rounds to 0 (takeDamage(0)): consumed before
   // anything returns, so the creature's next hit is not taken for halved (third review).
@@ -611,7 +613,7 @@ export function forcedGate(ctx) {
     return true;   // our runDsct (delegation/forced-movement.mjs)
   }
   // Combat Tools 1.2.7 advanced enrichers probe this gate first and record a held move as 0 squares with no undo
-  // (advanced-enrichers.mjs:740-770): their moves pass, without a forced.before prompt.
+  // (advanced-enrichers.mjs:739-769): their moves pass, without a forced.before prompt.
   if (ctx?.origin === "enricher") {
     track();
     return true;
@@ -695,7 +697,7 @@ function dsctPickerOpen() {
 
 /**
  * Watch one forced move of Combat Tools run on this client until it ends: Combat Tools' FM flag went from on to
- * off (forced-movement-engine.mjs:1751, 2565-2570), `dsct.forcedMovement` fired for this target (:46), or the
+ * off (forced-movement-engine.mjs:1751, 2555-2560), `dsct.forcedMovement` fired for this target (:46), or the
  * move was not seen running (flag on, picker or popup open) for FM_GRACE_MS: it never started (stability,
  * grabbed, restrained, a cancelled pick, :79-129, 1583-1593) or its vertical branch is over (it never sets the
  * flag). Capped at FM_WATCH_MAX_MS. `onRefresh` runs every FM_REFRESH_MS while the move is seen running.

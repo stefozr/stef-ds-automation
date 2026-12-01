@@ -34,7 +34,7 @@ export function nativeEffects(item) {
             originDuration: !!cfg.properties?.has?.("originDuration"),
             // Combat Tools adds this applied property: its grab button skips the size check for it.
             ignoreSize: !!cfg.properties?.has?.("ignore-size"),
-            // Prepared values: tiers inherit the characteristic of the previous tier (draw-steel.mjs:20603-20617).
+            // Prepared values: tiers inherit the characteristic of the previous tier (draw-steel.mjs:20648-20662).
             potency: { characteristic: tierData.potency?.characteristic ?? "", value: tierData.potency?.value ?? "" },
           });
         }
@@ -52,7 +52,7 @@ export function nativeEffects(item) {
           potency: { characteristic: tierData.potency?.characteristic ?? "", value: tierData.potency?.value ?? "" },
         };
       }
-      // Kit and ability bonuses per movement type (prepared, not persisted: draw-steel.mjs:20825, 6083).
+      // Kit and ability bonuses per movement type (prepared, not persisted: draw-steel.mjs:20825, 6104).
       const bonuses = { push: 0, pull: 0, slide: 0, ...(pre.forced?.bonuses ?? {}) };
       out.forced.push({ preId: pre.id, name: pre.name, tiers, bonuses });
     } else if (pre.type === "resource") {

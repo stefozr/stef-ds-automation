@@ -2,6 +2,37 @@
 
 All notable changes to Stef's Automation Suite for Draw Steel. Dates are YYYY-MM-DD.
 
+## [1.2.4] - 2026-12-01
+
+Update for Draw Steel 1.2.3 and the Combat Tools 2.2.7.1 family (ctlib 2.1.4, Battle Log 2.1.2).
+
+### Fixed
+- **Undo all after a fall.** Combat Tools 2.2.7 lets a creature pushed, pulled, slid or teleported off a height fall
+  through the system's own Falling message. The Automation box's Undo all left that fall in place (fall damage, prone,
+  where the creature landed). Undo all now reverses the fall first, then the move, so the creature is back where it
+  stood with its Stamina and without prone. The forced-movement row also records where the creature landed.
+- **Damage against an "all" immunity.** Draw Steel 1.2.3 allows an immunity of "all" (for example to untyped damage).
+  The damage row showed 0 damage without a reason; it now shows "immunity all". The damage maths is unchanged (the
+  system's own).
+- **Mark when the tactician is dying.** Draw Steel 1.2.3 ends Mark itself when its tactician drops to 0 Stamina; the
+  suite's own clean-up could then race the system's and log an error. The Mark is still removed once, quietly.
+- **Combat Tools' enhanced Cavalry Call** (its new signature-summon effect) is accepted by the summon check instead of
+  being refused.
+- **No second Summon button.** On a card where the Automation box has a summon row, the system's own Summon button
+  (now also on Combat Tools' enhanced Summon Source of Earth) is hidden, so a summon cannot be made twice.
+- **Flying.** A creature counts as flying for forced movement only when it has the Fly status and can really fly (a fly
+  speed, not prone or restrained, speed above 0), the same rule as Combat Tools 2.2.7.1 (including its "Fly status
+  flies" setting). Before, the Fly status alone was enough.
+
+### Changed
+- Verified with Draw Steel 1.2.3, Combat Tools 2.2.7.1, ctlib 2.1.4, Battle Log 2.1.2 and Foundry 14.371
+  (`TESTING.md` §34). Triggers stays off and unverified.
+- Source citations of Combat Tools, ctlib and the system refreshed for the new versions (comments only).
+
+### Docs
+- `docs/COMBAT-TOOLS-2.2.7.md`: what changed upstream and what the suite does about it. `docs/COEXISTENCE.md` updated
+  (system falls, Battle Log's Trigger Log, a note on Triggers' use-undo).
+
 ## [1.2.3] - 2026-11-21
 
 ### Fixed

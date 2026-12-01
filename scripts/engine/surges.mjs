@@ -3,7 +3,7 @@ import { withResourceChain } from "../resources/world-resources.mjs";
  * Surges (Milestone 1.5). A hero spends surges on one target of a card:
  * - extra damage: up to 3 surges per damage roll, each dealing damage equal to the hero's highest
  *   characteristic (the system's Modify Damage dialog uses `getRollData().chr` and at most
- *   `min(3, surges)`, draw-steel.mjs:19652-19710); recorded as a separate damage op per target;
+ *   `min(3, surges)`, draw-steel.mjs:19697-19736); recorded as a separate damage op per target;
  * - +1 potency for 2 surges on one target that resisted by exactly one (it then fails).
  * Retainers spend their mentor's surges. Surges are paid when the op is applied and refunded when it is
  * undone, so rows that wait for the Director cost nothing until they land.

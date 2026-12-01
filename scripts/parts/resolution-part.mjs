@@ -3,7 +3,7 @@
  * with and without Draw Steel Plus' improved chat (which swaps the system's part templates).
  *
  * It must be registered at MODULE IMPORT time: the system's CollectionField snapshots the registered
- * part types once, when the ChatMessage "standard" schema is first built (draw-steel.mjs:15413).
+ * part types once, when the ChatMessage "standard" schema is first built (draw-steel.mjs:15458).
  */
 import { MODULE_ID, PART_TYPE, loc } from "../constants.mjs";
 import { getResolution } from "../engine/record.mjs";

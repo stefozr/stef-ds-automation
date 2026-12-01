@@ -99,6 +99,15 @@ export function cleanUndoLog(entries, snap, scene) {
   const flatten = foundry.utils?.flattenObject ?? (o => o);
   for (const e of Array.isArray(entries) ? entries.slice(0, 500) : []) {
     const ok = (() => {
+      // Combat Tools 2.2.7: a fall inside the move is the system's Falling message of a token the GM's snapshot knows.
+      if (e?.op === "systemFall") {
+        if (typeof e.messageId !== "string") return false;
+        const msg = globalThis.game?.messages?.get?.(e.messageId);
+        const parts = list(msg?.system?.parts).filter(p => p?.type === "falling");
+        if (!parts.some(p => snap.tokens.has(p.fallerUuid ?? p.token?.uuid))) return false;
+        keep.push({ op: "systemFall", messageId: e.messageId });
+        return true;
+      }
       if (!e || typeof e !== "object" || typeof e.uuid !== "string") return false;
       switch (e.op) {
         case "update": {

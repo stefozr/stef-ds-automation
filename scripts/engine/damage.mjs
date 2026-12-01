@@ -4,19 +4,19 @@
  * weaknesses, temporary stamina, squad pools and the AoE cap behave exactly as the system's
  * "Apply Damage" button. Amounts are always re-derived from the roll stored in the card; ops of a
  * synthetic card (api.applyDamage) carry their amount in the GM-signed record instead.
- * Half damage rounds down before immunities, like the system's shift-click (draw-steel.mjs:3832).
+ * Half damage rounds down before immunities, like the system's shift-click (draw-steel.mjs:3853).
  * Runs on the active GM (owner of every actor). The Death Tracker note (engine applyOpList) and
  * `reportSquadDamage` (right before the pool write) come after any triggered-action hold (Milestone 5).
  */
 import { MODULE_ID, OP_STATUS } from "../constants.mjs";
 import { reportSquadDamage } from "../compat/death-tracker.mjs";
 import { triggerHalved } from "../triggers/holds.mjs";
-import { tokenIdFromUuid } from "./keys.mjs";
+import { immunityFields, tokenIdFromUuid } from "./keys.mjs";
 
 /**
  * Milestone 5: our own writes reach the system's takeDamage with this marker in the options of that call,
  * so the external-damage hold (triggers/external.mjs) lets them through. The system reads only `type`,
- * `ignoredImmunities` and `aoe` (draw-steel.mjs:1625-1641, 15138).
+ * `ignoredImmunities` and `aoe` (draw-steel.mjs:1639-1655, 15138).
  */
 const INTERNAL = Object.freeze({ internal: true });
 
@@ -125,7 +125,7 @@ export async function applyDamageOp(message, res, op) {
   const { immunity, weakness } = immunityWeakness(actor, src);
   await actor.system.takeDamage(amount, { type, ignoredImmunities, aoe: src.aoe, [MODULE_ID]: INTERNAL });
   return {
-    status: OP_STATUS.APPLIED, amount, immunity, weakness,
+    status: OP_STATUS.APPLIED, amount, ...immunityFields(immunity), weakness,
     finalAmount: Math.max(0, amount + weakness - immunity), before, after: snapStamina(actor),
   };
 }
@@ -169,7 +169,7 @@ async function applySurgeOp(message, res, op) {
     const before = { staminaValue: group.system.staminaValue };
     if (delta > 0) await group.update({ "system.staminaValue": before.staminaValue - delta }, { ds: { damageType: src.type } });
     const after = { staminaValue: group.system.staminaValue };
-    return { status: OP_STATUS.APPLIED, amount: S, immunity, weakness, finalAmount: delta, before, after };
+    return { status: OP_STATUS.APPLIED, amount: S, ...immunityFields(immunity), weakness, finalAmount: delta, before, after };
   }
 
   const actor = fromUuidSync(res.targets?.[op.targetKeys[0]]?.actorUuid);
@@ -179,5 +179,5 @@ async function applySurgeOp(message, res, op) {
   const delta = Math.max(0, f(hit(earlier + S)) - f(hit(earlier)));
   const before = snapStamina(actor);
   if (delta > 0) await actor.modifyTokenAttribute("stamina", -delta, true, false);
-  return { status: OP_STATUS.APPLIED, amount: S, immunity, weakness, finalAmount: delta, before, after: snapStamina(actor) };
+  return { status: OP_STATUS.APPLIED, amount: S, ...immunityFields(immunity), weakness, finalAmount: delta, before, after: snapStamina(actor) };
 }

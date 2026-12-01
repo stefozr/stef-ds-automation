@@ -52,7 +52,7 @@ function effectsFor(event, combat, combatant, activation, actor) {
 }
 
 /**
- * Parse "/damage" enricher arguments the way the system does (draw-steel.mjs:29016-29031): several
+ * Parse "/damage" enricher arguments the way the system does (draw-steel.mjs:29061-29076): several
  * formulas joined by "&", `type=a/b`, `ignoredImmunities=a/b`, `formula=...`, bare damage-type words,
  * and the flags `scaling` / `aoe` (dropped). Returns one `{formula, type, ignoredImmunities}` per formula.
  */

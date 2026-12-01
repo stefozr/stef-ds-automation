@@ -13,6 +13,7 @@
  * The Apply buttons are hidden only on a card whose Automation box has the suite's judged / marked row (cardHasSuiteRow).
  * Combat Tools' Mark reminder card and its "fallen" Judgement card are about effects Combat Tools made (the suite's
  * trackers leave those alone, triggers/trackers.mjs), so the reminder button is hidden only with a suite row too.
+ *   - the system's Summon button (`performSummon`) on a card whose Automation box has the suite's own summon row.
  * Combat Tools builds its buttons in its own render hook (maybe after ours), so a few short passes re-apply the class.
  */
 import { DSCT_ID, OP_STATUS } from "../constants.mjs";
@@ -25,7 +26,8 @@ import { debug } from "../log.mjs";
 const HIDDEN = "ds-auto-hidden-native";
 const JUDGEMENT_BTN = ".dsct-judgement-btn";
 const MARK_BTN = ".dsct-mark-btn, .dsct-mark-reminder-btn";
-const HIDDEN_CONTROL = `${JUDGEMENT_BTN}, ${MARK_BTN}`;
+const SUMMON_BTN = 'button[data-action="performSummon"]';
+const HIDDEN_CONTROL = `${JUDGEMENT_BTN}, ${MARK_BTN}, ${SUMMON_BTN}`;
 const HIDDEN_HIW = `li.${HIDDEN}[data-message-id]`;
 
 /** The ability's own judged / marked effect (Draw Steel compendium ids, as the overlays use them). */
@@ -45,6 +47,16 @@ export function cardHasSuiteRow(message, dsid) {
   if (!res.resolvedAt && res.abilityDsid === dsid) return true;
   return Object.values(res.ops).some(o => o?.kind === "condition" && o.effectId === effectId
     && !(o.status === OP_STATUS.SKIPPED && o.reason === "notChosen"));
+}
+
+/**
+ * This card's Automation box has the suite's own summon row: the system's Summon button (an ability's `summon` special
+ * effect, also on Combat Tools' enhanced copies) would summon a second time, so it is hidden. A card without such a
+ * row keeps the button (it then goes through the performSummon wrap, summons/native.mjs).
+ */
+export function cardHasSummonRow(message) {
+  const ops = getResolution(message)?.ops;
+  return !!ops && Object.values(ops).some(o => o?.kind === "summon");
 }
 
 /** Combat Tools' "Apply Judgement" button (skull icon), not its bane / taunt / Wrath buttons. */
@@ -80,6 +92,7 @@ export function hideCtDuplicates(message, root) {
   };
   hide(JUDGEMENT_BTN, suiteAutomates("judgement") && cardHasSuiteRow(message, "judgement"), isApplyJudgement);
   hide(MARK_BTN, suiteAutomates("mark") && cardHasSuiteRow(message, "mark"));
+  hide(SUMMON_BTN, setting("enabled") !== false && cardHasSummonRow(message));
   return n;
 }
 

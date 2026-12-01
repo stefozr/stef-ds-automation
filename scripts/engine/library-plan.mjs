@@ -29,7 +29,7 @@ import { SUMMON_DEFAULTS, ZONE_DEFAULTS, effectForTier, summonActorUuid } from "
 import { zoneArea } from "../zones/shapes.mjs";
 import { summonSourceUuid } from "../summons/actors.mjs";
 import { isSummonLocked } from "../summons/registry.mjs";
-import { opId } from "./keys.mjs";
+import { immunityFields, opId } from "./keys.mjs";
 import { sideOnly } from "./record.mjs";
 import { alliesNear, isFlanking } from "./proximity.mjs";
 import { targetedRoute } from "./plan.mjs";
@@ -359,7 +359,7 @@ function damageRow(base, eff, item, actor, ctx) {
   }
   try {
     const { immunity = 0, weakness = 0 } = actor.system.calculateImmunityAndWeakness?.({ type: op.type, ignoredImmunities: [...op.ignoredImmunities] }) ?? {};
-    Object.assign(op, { immunity, weakness, finalAmount: Math.max(0, amount + weakness - immunity) });
+    Object.assign(op, { ...immunityFields(immunity), weakness, finalAmount: Math.max(0, amount + weakness - immunity) });
   } catch (_err) { /* objects */ }
   return op;
 }

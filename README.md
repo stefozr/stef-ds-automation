@@ -560,8 +560,9 @@ With an older core nothing changes: the coverage report stays in the settings li
 See [the coexistence contract](docs/COEXISTENCE.md) for the settings and APIs read from Combat Tools,
 ctlib, Target Damage, Death Tracker, Battle Log, Triggers, Resources UI, Stef's Quality of Life Improvements and Draw Steel Plus.
 
-**Verified family versions:** Combat Tools 2.2.0, ctlib 2.0.0, Death Tracker 2.0.0, Battle Log 2.0.0,
-Triggers 2.0.0 (disabled), Draw Steel 1.1.2 and 1.2.0, Foundry 14.370; Draw Steel: Triggers is meant to stay disabled
+**Verified family versions (newest):** Combat Tools 2.2.7.1, ctlib 2.1.4, Death Tracker 2.0.1, Battle Log 2.1.2,
+Draw Steel 1.2.3 (minimum 1.1.2), Foundry 14.371 (the full lists are in `scripts/compat/version-gate.mjs`); Draw Steel:
+Triggers is not verified and is meant to stay disabled
 (the suite's triggered actions and gains run instead).
 `selfCheck()` reports a family module outside this list (`unverifiedVersion`) and the Director gets one warning per
 version set.

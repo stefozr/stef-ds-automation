@@ -283,14 +283,14 @@ export function addMods(app, st, kind, { amount, sources }) {
   const abilities = [...new Set(sources.map(s => s?.ability).filter(Boolean))].join(", ");
   const names = [...new Set(sources.map(s => s?.name).filter(Boolean))].join(", ");
   if (st.pills) {
-    // Combat Tools writes `reason` and `src` into the dialog with innerHTML (roll-dialog-hooks.mjs:448, 456, 509):
+    // Combat Tools writes `reason` and `src` into the dialog with innerHTML (roll-dialog-hooks.mjs:459, 467, 517):
     // actor and item names are any owner's text, so they are escaped here.
     const before = new Set(Array.isArray(app._dsctSources) ? app._dsctSources : []);
     const added = dsctApi()?.rollDialog?.addPill?.(app, {
       kind, amount, reason: esc(abilities || loc("DSAUTO.Trigger.RollLock.Checking")), src: names ? esc(names) : null, scope: "global",
     });
     if (added) {
-      // Our pill (addExternalRollPill pushes it, roll-dialog-hooks.mjs:788-796): the roller may switch it off.
+      // Our pill (addExternalRollPill pushes it, roll-dialog-hooks.mjs:799-807): the roller may switch it off.
       const pill = (Array.isArray(app._dsctSources) ? app._dsctSources : []).find(p => !before.has(p)) ?? null;
       if (kind === "bane") st.banePill = pill; else st.pill = pill;
       return amount;
@@ -312,7 +312,7 @@ export function addMods(app, st, kind, { amount, sources }) {
 
 /**
  * Are the edges and banes still on the roll as it is submitted? The roller can switch Combat Tools' pill off (its click
- * handler, roll-dialog-hooks.mjs:573-583) or lower the dialog's select: the roll goes out without it, and the reaction
+ * handler, roll-dialog-hooks.mjs:584-594) or lower the dialog's select: the roll goes out without it, and the reaction
  * is released, never charged (§3.11, decision 1/7; third review). Unknown: kept. 1.2.2: true when any of them is kept.
  */
 export function modsKept(app, st) {

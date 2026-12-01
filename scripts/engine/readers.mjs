@@ -2,7 +2,7 @@
  * Readers for the ability card shape, decided per CARD (Milestone 8, docs/M8-DESIGN.md §1.1, D1-D2):
  * - "tierParts" (every Draw Steel 1.1.2 card, and untargeted 1.2 uses): one `abilityResult` part per tier of success
  *   (`tier{N}Result00000`), holding one PowerRoll per target (options.target = ACTOR uuid) followed by one DamageRoll
- *   per damage effect (AbilityModel#use, draw-steel.mjs:6409-6440).
+ *   per damage effect (AbilityModel#use, draw-steel.mjs:6430-6461).
  * - "targetResult" (1.2 uses with targets): one `targetResult` part per target with its own `tier`, `targetUuid`
  *   (actor), `tokenUuid` (token, #2202), `potencies` (manual adjustments per PRE id) and `rolls: [powerRoll,
  *   ...damageRolls]` evaluated per target (R/data/item/ability.mjs:673-703).

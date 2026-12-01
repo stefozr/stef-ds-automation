@@ -9,11 +9,12 @@ import { auraPotencyBonus } from "../features/auras.mjs";
  * engine/actor-category.mjs) replace the hero override; targeted conditions are routed (`targetedRoute`).
  */
 import { OP_STATUS } from "../constants.mjs";
+import { isFlying } from "./flying.mjs";
 import { dsctConditionEnabled, dsctConditionsOn } from "../compat/dsct.mjs";
 import { abilityDsid, forcedBonusFor } from "../features/mastery.mjs";
 import { forcedDelegate, needsPick, sizeBonus, stabilityOf } from "../delegation/forced-movement.mjs";
 import { setting } from "../settings.mjs";
-import { opId } from "./keys.mjs";
+import { immunityFields, opId } from "./keys.mjs";
 import { gateGrabMode } from "./targeted.mjs";
 import { REACTIVE_PART } from "./reactive.mjs";
 import { areaOnly, pickedOnly } from "./record.mjs";
@@ -119,7 +120,7 @@ export function potencyApplies(eff, potency) {
   let warning = null;
   if (cond === "always") {
     // `condition` defaults to "always" in the schema while the sheet writes "failure" for new entries
-    // (draw-steel.mjs:20574-20579 vs 27322-27342). An "always" entry with a real potency characteristic
+    // (draw-steel.mjs:20619-20624 vs 27322-27342). An "always" entry with a real potency characteristic
     // is treated as "failure" unless the setting says otherwise.
     warning = "conditionAlwaysWithPotency";
     if (!setting("potencyAlwaysMeansFailure")) return { applies: true, warning };
@@ -255,7 +256,7 @@ export function buildPlan({
           const { immunity = 0, weakness = 0 } = actor.system.calculateImmunityAndWeakness?.({
             type: op.type, ignoredImmunities: [...op.ignoredImmunities],
           }) ?? {};
-          Object.assign(op, { immunity, weakness, finalAmount: Math.max(0, op.amount + weakness - immunity) });
+          Object.assign(op, { ...immunityFields(immunity), weakness, finalAmount: Math.max(0, op.amount + weakness - immunity) });
         } catch (_err) { /* objects without damage data */ }
       } else if (kind === "temp" && op.amount < (actor.system.stamina?.temporary ?? 0)) {
         Object.assign(op, { status: OP_STATUS.SKIPPED, reason: "tempNotHigher" });
@@ -282,7 +283,7 @@ export function buildPlan({
       };
       if (!applies) op.reason = "resisted";
       // Immune to every status the effect carries (system.statuses.immunities): the system would create
-      // the effect with a warning and suppress the status (draw-steel.mjs:1391, 4134), so skip it.
+      // the effect with a warning and suppress the status (draw-steel.mjs:1405, 4155), so skip it.
       else if (statusImmune(actor, effectStatuses(item, eff.effectId))) Object.assign(op, { status: OP_STATUS.SKIPPED, reason: "statusImmune" });
       if (targeted) {
         const route = targetedRoute(eff.effectId);
@@ -403,7 +404,7 @@ export function buildForcedOp({ eff, td, item, actor, target, key, mode, sourceT
   const distances = Object.fromEntries(td.movements.map(m => [m, Math.max(0, base + Number(eff.bonuses?.[m] ?? 0) + bonus + featureBonus)]));
   const props = new Set(td.properties);
   const vertical = props.has("vertical");
-  const flying = !!actor.statuses?.has?.("fly");
+  const flying = isFlying(actor);
   const choosePath = setting("forcedPath") === "choose";
   const interactive = td.movements.length > 1 || td.movements.some(m => needsPick({ movement: m, vertical, flying, choosePath }));
   // The card's potency adjustment counts for native PREs only (library rows carry a `lib-` id no part names).

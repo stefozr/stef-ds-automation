@@ -552,7 +552,7 @@ function stillSpent(op) {
 /** Row annotations of native targeted effects that ended (engine/targeted.mjs ENDED; "revived" clears the field). */
 const ENDED_TEXT = Object.freeze({ sourceDefeated: "DSAUTO.Reason.sourceDefeated", ended: "DSAUTO.Reason.ended" });
 
-function opDetail(res, op) {
+export function opDetail(res, op) {
   if (op.kind === "summon") return summonDetail(res, op);
   if (op.kind === "zone") return zoneDetail(res, op);
   if (op.kind === "pick") return pickDetail(res, op);
@@ -574,7 +574,9 @@ function opDetail(res, op) {
   bits.push(...triggerDetail(op));
   if (game.user.isGM) for (const e of stillSpent(op)) bits.push(loc("DSAUTO.Trigger.StillSpent", { ability: e.abilityName ?? "", name: e.byName ?? "" }));
   if (op.kind === "damage" && canSeeNumbers(res, op)) {
-    if (op.immunity) bits.push(loc("DSAUTO.Card.Immunity", { value: op.immunity }));
+    // 1.2.3: an infinite ("all") immunity is stored as `immunityAll` (JSON cannot carry Infinity); the system's own word for it.
+    if (op.immunityAll) bits.push(loc("DSAUTO.Card.Immunity", { value: game.i18n.localize("DRAW_STEEL.Actor.base.FIELDS.damage.immunities.allAmount") }));
+    else if (op.immunity) bits.push(loc("DSAUTO.Card.Immunity", { value: op.immunity }));
     if (op.weakness) bits.push(loc("DSAUTO.Card.Weakness", { value: op.weakness }));
     if (op.group && op.status === OP_STATUS.APPLIED && op.finalAmount != null) bits.push(loc("DSAUTO.Card.SquadPool", { value: op.finalAmount }));
   }

@@ -44,6 +44,7 @@ export const NATIVE_DEFAULTS = Object.freeze({
 const WRAP_TARGET = "ds.data.Item.AbilityModel.prototype.performSummon";
 const MAX_COUNT = 10;
 const MAX_EFFECTS = 10;
+const SIGNATURE_TYPE = "dsct.signatureSummon";
 const DISTANCE_TYPES = new Set(["ranged", "melee", "burst", "aura"]);
 
 const isObject = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -221,7 +222,7 @@ function poolHas(pool, uuid) {
 
 /**
  * §2.2 step 3: may this ability summon `actorUuid` × `count` with these effects? A `summon` effect whose pool holds
- * the stat block (count within its own, no effects), or a `portfolioSummon` effect whose actor's portfolio for this
+ * the stat block (count within its own, no effects), a `dsct.signatureSummon` effect (the hero's signature entry, count within the effect's), or a `portfolioSummon` effect whose actor's portfolio for this
  * ability holds it (count up to 10; every effect one of that entry's advancement effects).
  * @returns {{ok: boolean, portfolio: boolean}}
  */
@@ -230,6 +231,18 @@ export function nativeSummonAllowed(item, { actorUuid, count, effectUuids = [] }
   for (const e of list) {
     if (e?.type !== "summon") continue;
     if (poolHas(e.summoning?.pool, actorUuid) && count <= (Number(e.summoning?.count) || 1) && !effectUuids.length) return { ok: true, portfolio: false };
+  }
+  // Combat Tools' enhanced copies (2.2.5+): `dsct.signatureSummon` summons the hero's signature portfolio entry (the
+  // first portfolio with a free, cost-null entry, as signature-summon.mjs picks it) up to its own count; no cost.
+  for (const e of list) {
+    if (e?.type !== SIGNATURE_TYPE) continue;
+    if (count > Math.min(MAX_COUNT, Number(e.summoning?.count) || 1)) continue;
+    const portfolios = item.actor?.system?._summonPortfolios ?? {};
+    const key = Object.keys(portfolios).find(k => (portfolios[k] ?? []).some(o => o?.cost === null));
+    const entry = key ? (portfolios[key] ?? []).find(o => o?.cost === null && o?.uuid === actorUuid) : null;
+    if (!entry) continue;
+    const allowed = new Set((syncDoc(entry.advancementUuid)?.effects ?? []).map(x => x?.uuid).filter(Boolean));
+    if (effectUuids.every(u => allowed.has(u))) return { ok: true, portfolio: false };
   }
   if (!list.some(e => e?.type === "portfolioSummon")) return { ok: false, portfolio: false };
   const dsid = item.dsid ?? item.system?._dsid;

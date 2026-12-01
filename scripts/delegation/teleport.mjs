@@ -10,7 +10,7 @@
  * Undo puts every moved token back unless it moved again since (forced-movement.mjs undoMoves).
  */
 import { MODULE_ID, OP_STATUS } from "../constants.mjs";
-import { dsctApi, dsctActive } from "../compat/dsct.mjs";
+import { dsctApi, dsctActive, dsctSetting, dsctAwaitFalls, dsctLandingPosition, dsctTeleportFallLinks } from "../compat/dsct.mjs";
 
 export const TELEPORT_MODES = Object.freeze(["normal", "swap", "adjacent"]);
 
@@ -106,10 +106,17 @@ export async function runTeleport({ tokenDoc, distance = 5, mode = "normal", par
   const docs = [tokenDoc, partnerDoc].filter(Boolean);
   const before = docs.map(positionOf);
   await dsctTeleport(api, { tokenDoc, partnerDoc, distance, mode, animate, cardId, opId });
+  // Combat Tools 2.2.7 lands a teleport over a drop through the system's Falling message, resolved a moment later by the
+  // primary GM: wait for it (bounded) and record where the creature lands, not the mid-air spot. Without auto-resolve the
+  // fall waits for a click, so nothing to wait for; the undo reads the landing then (undoMoves).
+  const fallLinks = dsctTeleportFallLinks(tokenDoc);
+  if (fallLinks.length && dsctSetting("fallAutoResolve", true) !== false) await dsctAwaitFalls(fallLinks);
+  const landing = dsctLandingPosition(fallLinks);
   const moves = [];
   docs.forEach((doc, i) => {
-    const finalPos = positionOf(doc);
-    if (!samePosition(before[i], finalPos)) moves.push({ tokenUuid: doc.uuid, startPos: before[i], finalPos });
+    const own = doc === tokenDoc && fallLinks.length;
+    const finalPos = own && landing ? { x: landing.x, y: landing.y, elevation: landing.elevation ?? 0 } : positionOf(doc);
+    if (!samePosition(before[i], finalPos)) moves.push({ tokenUuid: doc.uuid, startPos: before[i], finalPos, ...(own ? { fallLinks } : {}) });
   });
   if (!moves.length) return { status: OP_STATUS.SKIPPED, reason: "notMoved" };
   return { status: OP_STATUS.APPLIED, delegated: "dsct", moves };

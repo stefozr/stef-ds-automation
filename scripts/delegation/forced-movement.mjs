@@ -4,7 +4,7 @@
  * - With Draw Steel: Combat Tools (setting `forcedMovementEnabled`) its engine moves the token: stability,
  *   walls, creatures, objects, collision and fall damage, grabs. It is called through API form 3
  *   (`api.forcedMovement({type, distance, sourceId, targetId, ..., suppressMessage: true})`,
- *   forced-movement-engine.mjs:2808-2814), which returns `{undoLog, finalPos, hadDamage, ...}` instead of
+ *   forced-movement-engine.mjs:2811-2817), which returns `{undoLog, finalPos, hadDamage, ...}` instead of
  *   posting its own card. Undo replays that log with ctlib's `replayUndo` (ctlib helpers.mjs:881).
  *   `fastMove` takes the straight line away from (push) or towards (pull) the source without asking;
  *   without it the Director picks the path on the canvas (slides, vertical moves, setting "choose").
@@ -25,7 +25,9 @@
 import { OP_STATUS, TRIGGERS_ID } from "../constants.mjs";
 import { ctlib } from "../compat/ctlib.mjs";
 import { announcePendingRevival, reviveTokens } from "../compat/death-tracker.mjs";
-import { dsctApi, dsctForcedOn, dsctForcedTaken } from "../compat/dsct.mjs";
+import {
+  dsctApi, dsctAwaitFalls, dsctFallLinks, dsctForcedOn, dsctForcedTaken, dsctLandingPosition, dsctUndoLinkedFalls, withoutFallLinks,
+} from "../compat/dsct.mjs";
 import { log } from "../log.mjs";
 import { setting } from "../settings.mjs";
 import { withOwnForcedMove } from "../triggers/external.mjs";
@@ -123,13 +125,13 @@ export function forcedRefusal({ targetDoc, sourceDoc, movement, distance, ignore
   return null;
 }
 
-/** Combat Tools' API form 3 spec (1.2.7 forced-movement-engine.mjs:3033-3039); `interactive` opens its picker. */
+/** Combat Tools' API form 3 spec (1.2.7 forced-movement-engine.mjs:3036-3042); `interactive` opens its picker. */
 export function dsctForcedSpec({ targetDoc, sourceDoc, movement, distance, vertical = false, ignoreStability = false, properties = [], interactive = false }) {
   const props = new Set(properties);
   return {
     type: capitalize(movement), distance,
     sourceId: sourceDoc?.id ?? null, targetId: targetDoc.id,
-    // Form 3 does not flip the sign for pulls itself (form 2 does, forced-movement-engine.mjs:2771).
+    // Form 3 does not flip the sign for pulls itself (form 2 does, forced-movement-engine.mjs:2774).
     verticalHeight: vertical ? (movement === "pull" ? -distance : distance) : 0,
     fallReduction: 0, noFallDamage: false,
     noCollisionDamage: props.has(DSCT_PROPERTIES[0]),
@@ -160,13 +162,25 @@ export const dsctMoved = result => !!(result?.undoLog && result.moveId && !resul
 export async function dsctResultPatch(result, { targetDoc, movement, distance, startPos, finalPos = null }) {
   // Combat Tools' `finalPos` is read while its animation still runs (fractional pixels, seen live):
   // the position is taken from the token once it has settled.
-  const settled = finalPos ?? await settledPosition(targetDoc);
+  let settled = finalPos ?? await settledPosition(targetDoc);
+  // Combat Tools 2.2.7: a fall inside the move is the system's Falling message, resolved a moment later by the primary
+  // GM (damage, prone, landing). Wait for it (bounded; forced-move falls always auto-resolve) so the Stamina snapshot and
+  // the recorded position are those after the landing: "positionKept" in undoForced must compare with where the
+  // creature lands, not the mid-air spot. A fall that resolves later is still read live at undo time (undoForced).
+  const fallLinks = dsctFallLinks(result.undoLog);
+  let fallSettled = true;
+  if (fallLinks.length) {
+    fallSettled = await dsctAwaitFalls(fallLinks);
+    const landing = dsctLandingPosition(fallLinks);
+    if (landing) settled = { x: landing.x, y: landing.y, elevation: landing.elevation ?? 0 };
+  }
   return {
     status: OP_STATUS.APPLIED, delegated: "dsct", movedType: movement,
     // A cancelled "Ally Collision" confirm or a blocked push still returns a result with an undo log (damage, a
     // no-op position update): a token that did not change position moved 0 squares.
     movedDistance: samePosition(startPos, settled) ? 0 : distance,
     undoLog: result.undoLog, staminaAfter: staminaSnapshots(result.undoLog), moveId: result.moveId ?? null,
+    ...(fallLinks.length ? { fallSettled } : {}),
     startPos, finalPos: settled, hadDamage: !!result.hadDamage,
     summary: stripHtml(result.content), collisionLeft: null,
     grabsEnded: (result.grabsToRestore ?? []).map(g => ({ grabberTokenId: g.grabberTokenId, grabbedTokenId: g.grabbedTokenId })),
@@ -378,6 +392,26 @@ function defeatedInLog(undoLog) {
 }
 
 /**
+ * Reverse the linked system falls of a move. `keepDoc`: a token that moved since stays where it is (the fall's own undo
+ * would put it back to where it fell from). `stamina` / `after`: the log's stamina entries and their snapshots taken after
+ * the move; when the snapshots already contain the fall's damage they are corrected by what undoing the fall changed, so
+ * the delta undo that follows does not heal it twice. Returns the (corrected) snapshots, or null.
+ */
+async function undoFallsKeeping(fallLinks, keepDoc, stamina, after) {
+  if (!fallLinks.length) return null;
+  const keep = keepDoc ? positionOf(keepDoc) : null;
+  const before = staminaSnapshots(stamina);
+  if (!await dsctUndoLinkedFalls(fallLinks)) return null;
+  if (keep && !samePosition(positionOf(keepDoc), keep)) await moveTokenTo(keepDoc, keep);
+  if (!after) return null;
+  const now = staminaSnapshots(stamina);
+  return after.map((a, i) => (a && before[i] && now[i] ? {
+    value: a.value + now[i].value - before[i].value, temp: a.temp + now[i].temp - before[i].temp,
+    squad: a.squad != null && now[i].squad != null && before[i].squad != null ? a.squad + now[i].squad - before[i].squad : a.squad,
+  } : a));
+}
+
+/**
  * Undo a forced movement op. The target goes back where it started unless it moved since (then it
  * stays and `undoMode` is "positionKept"); collision damage, broken walls and ended grabs are restored
  * either way.
@@ -389,10 +423,18 @@ export async function undoForced(op) {
   const lib = ctlib();
   if (typeof lib?.replayUndo !== "function") return { status: OP_STATUS.FAILED, reason: "delegateUnavailable" };
   const log = Array.isArray(op.undoLog) ? op.undoLog : [];
+  const fallLinks = dsctFallLinks(log);
   const posEntry = log.find(e => e?.op === "update" && e.data && "x" in e.data);
   const targetDoc = posEntry ? fromUuidSync(posEntry.uuid) : null;
-  const moved = !!targetDoc && !!op.finalPos && !samePosition(positionOf(targetDoc), op.finalPos);
-  const { entries, delta } = deltaStaminaEntries(moved ? log.filter(e => e !== posEntry) : log, op.staminaAfter);
+  // Where the creature should be now: the live landing of a linked fall (it may have resolved after we recorded the
+  // position), else the recorded one.
+  const expected = dsctLandingPosition(fallLinks) ?? op.finalPos;
+  const moved = !!targetDoc && !!expected && !samePosition(positionOf(targetDoc), expected);
+  // Combat Tools 2.2.7: reverse the linked falls first (damage, prone, damage to a creature fallen onto, landing), as its own
+  // undo does; ctlib's replayUndo skips entries without a uuid. A fall not resolved yet is marked undone and never applies.
+  const stamina = withoutFallLinks(log).filter(e => e?.op === "stamina");
+  const staminaAfter = await undoFallsKeeping(fallLinks, moved ? targetDoc : null, stamina, op.fallSettled ? op.staminaAfter : null);
+  const { entries, delta } = deltaStaminaEntries(withoutFallLinks(moved ? log.filter(e => e !== posEntry) : log), staminaAfter ?? op.staminaAfter);
   // Only creatures whose Stamina the move itself changed (collision damage) are revived.
   const revive = setting("reviveOnUndo") ? defeatedInLog(entries) : [];
   for (const uuid of revive) announcePendingRevival(uuid);
@@ -414,7 +456,7 @@ export async function undoForced(op) {
 
 /**
  * Grabs the move ended, given back through Combat Tools with each grabber's number of grabs (as its own
- * undo does, forced-movement-undo.mjs:8-19). Returns how many could not be restored.
+ * undo does, forced-movement-undo.mjs:11-22). Returns how many could not be restored.
  */
 async function restoreGrabs(grabs) {
   if (!grabs?.length) return 0;
@@ -447,7 +489,12 @@ export async function undoMoves(op) {
       kept++;
       continue;
     }
-    if (!samePosition(positionOf(doc), m.finalPos)) {
+    // Combat Tools 2.2.7 teleport over a drop: the creature lands through a system Falling message. Compare with the live
+    // landing and reverse the fall first (damage, prone, landing); a creature that moved since stays where it is.
+    const links = Array.isArray(m.fallLinks) ? m.fallLinks : [];
+    const here = samePosition(positionOf(doc), dsctLandingPosition(links) ?? m.finalPos);
+    await undoFallsKeeping(links, here ? null : doc, [], null);
+    if (!here) {
       kept++;
       continue;
     }

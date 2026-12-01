@@ -636,7 +636,7 @@ async function applyOpList(message, res, opList, { userId = game.userId, clientM
     // `earlier`): with a halved hit (g = floor(x / 2)) the per-op differences only add up that way.
     resLive.ops[op.opId] = { ...op, ...patch };
     log(patch.status === OP_STATUS.APPLIED ? "op.apply" : "op.skip", {
-      opId: op.opId, status: patch.status, reason: patch.reason, amount: patch.amount, immunity: patch.immunity,
+      opId: op.opId, status: patch.status, reason: patch.reason, amount: patch.amount, immunity: patch.immunity, immunityAll: patch.immunityAll,
       weakness: patch.weakness, final: patch.finalAmount, before: patch.before, after: patch.after,
     });
     Hooks.callAll(HOOKS.applyOp, message, { ...op, ...patch }, patch);

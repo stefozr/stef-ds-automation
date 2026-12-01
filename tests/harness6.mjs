@@ -676,10 +676,12 @@ console.log("ok size ranks / straight steps");
 
   // 11. A flying target always gets the picker; "Director picks" on an API card is kept.
   gobA.statuses.add("fly");
+  gobA.system.movement = { types: new Set(["walk", "fly"]), value: 6 }; // Combat Tools 2.2.7.1: Fly counts only with a fly speed (engine/flying.mjs)
   const msg5 = use(forcedAbility({ tiers: { 1: { movement: ["push"], distance: "1" } } }), { 1: [tA] });
   await settle();
   assert.deepEqual([forcedOps(msg5)[0].mode, forcedOps(msg5)[0].flying], ["auto", true]);
   gobA.statuses.delete("fly");
+  delete gobA.system.movement;
   log.fm.length = 0;
   await api.forcedMovement({ targets: [tA.document], movement: "push", distance: 1, source: tHero.document, path: "choose" });
   assert.equal(log.fm[0].fastMove, false);

@@ -16,7 +16,7 @@ import { ROOT, checkAll, loadIndex } from "./lib/content.mjs";
 const { overlays, errors, warnings } = checkAll(loadIndex());
 // The manifest's files must exist (Foundry rejects the whole module otherwise).
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8"));
-for (const p of [...(manifest.esmodules ?? []), ...(manifest.styles ?? []), ...(manifest.languages ?? []).map(l => l.path)]) {
+for (const p of [...(manifest.esmodules ?? []), ...(manifest.styles ?? []).map(s => s?.src ?? s), ...(manifest.languages ?? []).map(l => l.path)]) {
   if (!fs.existsSync(path.join(ROOT, p))) errors.push(`module.json: ${p} does not exist`);
 }
 for (const w of warnings) console.log(`warn  ${w}`);

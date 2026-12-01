@@ -3,7 +3,7 @@
  * delivered once per ACTIVATION of a combatant on the active GM.
  *
  * Why the effect registry: Draw Steel's own turn pipeline (`#triggerDSTurnEvents`,
- * draw-steel.mjs:12034-12070, active GM only) calls `ActiveEffect.registry.refresh("turnStart" |
+ * draw-steel.mjs:12055-12091, active GM only) calls `ActiveEffect.registry.refresh("turnStart" |
  * "turnEnd", {combat})` for the current / previous combatant, and Combat Tools' simultaneous squad
  * turns call the same refresh for every other squad member with a proxy combat whose `combatant` /
  * `previous.combatantId` is that member (squad-turns.mjs:40-90), on every GM client. Wrapping
@@ -11,7 +11,7 @@
  *
  * Why activations, not rounds: a Draw Steel creature can act several times per round (solo monsters
  * have `system.combat.turns` 2-3; each activation lowers initiative and reuses the same turn index,
- * draw-steel.mjs:28280-28297). So per (combat, combatant) we track an activation counter: a turnStart
+ * draw-steel.mjs:28325-28342). So per (combat, combatant) we track an activation counter: a turnStart
  * while no activation is open opens the next one (a second turnStart while open is a repeat); a
  * turnEnd closes the open one (a turnEnd while closed is a repeat). The combatant is read from the
  * refresh context BEFORE the refresh awaits anything: core rewrites `combat.previous` in place on
@@ -21,7 +21,7 @@
  * calls it again for the squad member the system already handled, and on every GM client, which
  * opens a second save dialog per effect. Only the active GM's first call per activation runs it.
  *
- * Milestone 5: the same refresh also carries "roundEnd" / "roundStart" (draw-steel.mjs:12051, 12056).
+ * Milestone 5: the same refresh also carries "roundEnd" / "roundStart" (draw-steel.mjs:12072, 12061).
  * `onRoundEvent` listeners get each (combat, round, event) once, outside the serialized turn queue (a
  * triggered-action prompt must never stall it). A round set back (the Director rewinds to round 1) forgets
  * the claims of that round and later ones, so they are delivered again.
@@ -241,7 +241,7 @@ async function refreshWrapper(wrapped, event, context, ...rest) {
   return result;
 }
 
-/** One round event on the active GM (the system calls the refresh there only, draw-steel.mjs:12018). */
+/** One round event on the active GM (the system calls the refresh there only, draw-steel.mjs:12039). */
 function observeRound(event, context) {
   if (!game.users.activeGM?.isSelf || context?.skipped || !roundListeners.size) return;
   const combat = context?.combat;

@@ -17,6 +17,7 @@
  * Active GM only; other clients reach it through the relay (actions "damage" and "move", Directors only).
  */
 import { MODULE_ID, OP_STATUS, RECORD_VERSION, loc } from "../constants.mjs";
+import { isFlying } from "./flying.mjs";
 import { forcedDelegate, stabilityOf } from "../delegation/forced-movement.mjs";
 import { TELEPORT_MODES } from "../delegation/teleport.mjs";
 import { FORCED_MOVEMENTS } from "./native.mjs";
@@ -274,7 +275,7 @@ export async function createMoveCard(opts, user = game.user) {
         opId: id, order: order++, kind: "forced", mode: req.mode, status: OP_STATUS.PENDING, synthetic: true, tier: null,
         targetKeys: [key], movements: [req.movement], movement: req.movement, distances: { [req.movement]: req.distance },
         vertical: req.vertical, ignoreStability: req.ignoreStability, properties: req.properties, interactive, delegate,
-        choosePath: req.path === "choose" || null, flying: !!fromUuidSync(t.actorUuid)?.statuses?.has?.("fly") || null,
+        choosePath: req.path === "choose" || null, flying: isFlying(fromUuidSync(t.actorUuid)) || null,
         stability: stabilityOf(fromUuidSync(t.actorUuid)), sourceTokenUuid,
       };
       if (!delegate) Object.assign(ops[id], { mode: "manual", noApply: true, reason: "moveByHand" });

@@ -11,7 +11,7 @@
  *   fire inside the engine's own Stamina write, so the prompt waits for that card's lock to clear
  *   (`applyingMessageFor` / `messageIdle`, C14, review conc 7) and for Combat Tools' forced move to end.
  * - One prompt per (source actor, effect, creature) until the creature is above 0 again (re-armed).
- * - Effects Combat Tools made itself (flag `judgement` / `mark`, DSCT tactical-effects.mjs:62, 112) and
+ * - Effects Combat Tools made itself (flag `judgement` / `mark`, DSCT tactical-effects.mjs:63, 134) and
  *   creatures carrying such an effect of the same source are left to Combat Tools (it posts its own card).
  * - "Use it again" ends the source's older effects only for engine-made effects (stamped with their card's
  *   id by engine/library-apply.mjs), never for an undo restore (`options["stef-ds-automation"].restore`). The free
@@ -453,6 +453,8 @@ export async function onSourceDying(actor) {
   for (const other of candidateActors(sceneId)) {
     const ids = [...effectIds].filter(id => {
       const e = other.effects?.get?.(id);
+      // Draw Steel 1.2.3+ may also expire a Mark with `end.sourceDying`, but only by setting duration.expired (core expiryAction
+      // "update"): the effect would linger suppressed until combat end. We keep removing it either way; a race is tolerated below.
       return e && actorPart(e.origin) === actor.uuid;
     });
     if (!ids.length) continue;
@@ -460,6 +462,9 @@ export async function onSourceDying(actor) {
       await other.deleteEmbeddedDocuments("ActiveEffect", ids);
       log("tracker.sourceDying", { source: actor.name, from: other.name });
     } catch (err) {
+      // Already gone (another hook or the system removed it between the check and the delete): the goal is met.
+      const live = ids.filter(id => other.effects?.get?.(id));
+      if (!live.length || /does not exist/i.test(String(err?.message ?? err))) continue;
       error("trackers.sourceDying", err, { actor: other.name });
     }
   }

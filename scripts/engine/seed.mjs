@@ -1,13 +1,13 @@
 /**
  * SEED: runs on the author's client in `preCreateChatMessage` (synchronous). It stores who the
  * targets are, because standard Draw Steel ability cards only carry actor uuids in their rolls
- * (AbilityConfigurationDialog#_processFormData, draw-steel.mjs:4557-4559) and token identity would be
+ * (AbilityConfigurationDialog#_processFormData, draw-steel.mjs:4578-4580) and token identity would be
  * lost. It also inserts our message part so every client renders the resolution section.
  * Draw Steel 1.2 (Milestone 8, docs/M8-DESIGN.md §1.2): the shape is decided per card (cardShape on the source
  * parts); `targetResult` parts carry the target's token uuid, so targets rolled against keep their token, and the
  * dialog's spend is on the card (`abilityUse.spendAmounts`).
  *
- * The heroic resource is spent before the card is created (draw-steel.mjs:6468), so this function
+ * The heroic resource is spent before the card is created (draw-steel.mjs:6485), so this function
  * must never throw: any error is logged and the card is created untouched.
  */
 import { MODULE_ID, RECORD_VERSION } from "../constants.mjs";

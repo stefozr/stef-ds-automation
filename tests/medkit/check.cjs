@@ -20,7 +20,7 @@ for (const f of files.filter(f => f.endsWith(".mjs"))) {
   try { execFileSync(process.execPath, ["--check", f], { stdio: "pipe" }); } catch (e) { fail(`syntax ${f}\n${e.stderr}`); }
 }
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8"));
-for (const p of [...manifest.esmodules, ...manifest.styles, ...manifest.languages.map(l => l.path)]) if (!fs.existsSync(path.join(ROOT, p))) fail(`manifest path missing ${p}`);
+for (const p of [...manifest.esmodules, ...manifest.styles.map(s => s?.src ?? s), ...manifest.languages.map(l => l.path)]) if (!fs.existsSync(path.join(ROOT, p))) fail(`manifest path missing ${p}`);
 const lang = JSON.parse(fs.readFileSync(path.join(ROOT, "lang/en.json"), "utf8"));
 const flat = {};
 (function flatten(o, pre) { for (const [k, v] of Object.entries(o)) { const key = pre ? `${pre}.${k}` : k; if (v && typeof v === "object") flatten(v, key); else flat[key] = v; } })(lang, "");

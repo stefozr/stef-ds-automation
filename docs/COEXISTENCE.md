@@ -5,9 +5,10 @@ another module's flags or settings: it reads them, calls the module's public API
 then writes its own data), and locks or annotates buttons in the chat card only on the client that shows them.
 `api.selfCheck()` prints the other modules' settings that matter (the "foreign" table).
 
-Versions this was last checked against (automation 1.2.2): Combat Tools 2.2.4, ctlib 2.1.3, Battle Log 2.1.1,
-Death Tracker 2.0.1, Target Damage 1.0.8, Draw Steel 1.2.2, Foundry 14.370. The contract list behind this page is
-kept in the audit baseline (`D:/FoundryVTT/Audit/baselines/2026-11-21_ds1.2.2_ct2.2.4/contracts.json`).
+Versions this was last checked against (automation 1.2.4, 2026-12-01): Combat Tools 2.2.7.1, ctlib 2.1.4, Battle Log
+2.1.2, Death Tracker 2.0.1, Target Damage 1.0.8, Draw Steel 1.2.3, Foundry 14.371 (what changed:
+[COMBAT-TOOLS-2.2.7.md](COMBAT-TOOLS-2.2.7.md)). The contract list behind this page is kept in the audit baseline
+(`D:/FoundryVTT/Audit/baselines/`, the newest folder, `contracts.json`).
 
 **The rule: the suite has priority over Combat Tools.** Where the Automation box handles something, Combat Tools'
 duplicate control is hidden on our side. Combat Tools stays the fallback for kinds the suite does not cover. The suite
@@ -17,8 +18,9 @@ never changes a Combat Tools setting by itself; it only does so when the GM clic
 
 | | |
 |---|---|
-| Reads | Settings `abilityAutomationEnabled`, `autoApplyOwnAbilities`, `abilityTargetingEnabled`, `areaPicker`, `abilityTemplateCleanup`, `abilityTemplateSeconds`, `appliedEffectEnabled`, `applyDamageEnabled`, `flatEffectsEnabled`, `advancedEnrichers`, `conditionsEnabled`, `frightenedEnabled`, `tauntedEnabled`, `grabEnabled`, `forcedMovementEnabled`, `allowCrookedPushPull`, `gmBypassesSizeCheck`, `stealthSystemEnabled`, `neutralFoesHostile`, `squadToolsEnabled`, `squadSimultaneousTurns`, `pairSimultaneousTurns`, `autoSquadLabelsEnabled`, `squadLabelApplyEffects`, `autoTriggeredActionsEnabled`, `rollDialogPillUI`, `hiwEnabled`, `judgementAutomation`, `markAutomation`. Message flags (`useTargets`, `lastFmMoveId`, `flatDmgTypes` ...), item flags (`effectType`, its own automation of an ability), and the effect flags `judgement`, `mark`, `aura`, `stealth`. Its "Unspent Triggered Action" effect. |
-| Calls | Its API: `applyFrightened`, `applyTaunted`, `grab` / `endGrab`, `forcedMovement` (push, pull, slide, collisions, undo by its log), `isFMActive`, `bypassNextFmGate`, `allowOutOfRange`, `teleport`, `getValidTargets`, `colorTokenPicker` (the square picker), `squadLabels`, `rollDialog` / `setRollDialogLock`, `stealth`. It listens to the hooks `dsct.preForcedMovement` and `dsct.forcedMovement`, and imports its forced-movement engine, `teleport.mjs` and `combat-reveal.mjs`. |
+| Reads | Settings `abilityAutomationEnabled`, `autoApplyOwnAbilities`, `abilityTargetingEnabled`, `areaPicker`, `abilityTemplateCleanup`, `abilityTemplateSeconds`, `appliedEffectEnabled`, `applyDamageEnabled`, `flatEffectsEnabled`, `advancedEnrichers`, `conditionsEnabled`, `frightenedEnabled`, `tauntedEnabled`, `grabEnabled`, `forcedMovementEnabled`, `allowCrookedPushPull`, `gmBypassesSizeCheck`, `stealthSystemEnabled`, `neutralFoesHostile`, `squadToolsEnabled`, `squadSimultaneousTurns`, `pairSimultaneousTurns`, `autoSquadLabelsEnabled`, `squadLabelApplyEffects`, `autoTriggeredActionsEnabled`, `rollDialogPillUI`, `hiwEnabled`, `judgementAutomation`, `markAutomation`, `flyStatusFlies`, `fallAutoResolve`. Message flags (`useTargets`, `lastFmMoveId`, `flatDmgTypes` ...), item flags (`effectType`, its own automation of an ability), and the effect flags `judgement`, `mark`, `aura`, `stealth`. Its "Unspent Triggered Action" effect. |
+| Calls | Its API: `applyFrightened`, `applyTaunted`, `grab` / `endGrab`, `forcedMovement` (push, pull, slide, collisions, undo by its log), `isFMActive`, `bypassNextFmGate`, `allowOutOfRange`, `teleport`, `getValidTargets`, `colorTokenPicker` (the square picker), `squadLabels`, `rollDialog` / `setRollDialogLock`, `stealth`. It listens to the hooks `dsct.preForcedMovement` and `dsct.forcedMovement`, and imports its forced-movement engine, `teleport.mjs`, `combat-reveal.mjs`, `forced-movement/system-falls.mjs` (`undoLinkedFall`, `linkedFallPosition`) and `helpers.mjs` (`isFlyingNow`). |
+| Falls | Since 2.2.7 a fall during a forced move or teleport is the system's own Falling message, linked from the move's undo log (`systemFall`). The suite records where the creature landed, never holds that fall damage as outside damage, and its Undo all reverses the linked falls before the move. |
 | Built into the suite | Hesitation is Weakness, Judgement (all of it: the holy damage, the Wrath bane / potency option, the taunt) and Mark (the taunt) are done by the suite. Combat Tools' own cards and buttons for them are hidden where the box has the row. A judgement that Combat Tools applied itself is left to it while its Judgement automation is on. |
 | Hides | Its chips in card text ("15 Stamina", "Stand Up" ...), its flat and tiered heal / teleport buttons, "Apply Judgement" and "Apply Mark", and its own Hesitation is Weakness card, wherever the Automation box already has the same row. Buttons for things the box does not handle stay. |
 | Copies | The suite always automates Combat Tools' enhanced ability copies. My Life for Yours shows one "Spend 1 Wrath" row after its Stand Up or Cleanse pick. Practical Magic's Damage and Teleport picks plan their rows, and answers already given in Combat Tools' target picker or roll window are reused. |
@@ -55,13 +57,14 @@ never changes a Combat Tools setting by itself; it only does so when the GM clic
 | | |
 |---|---|
 | Reads | Settings `resourceLog`, `resourceLogTokenCards` (self-check only). The qol module also reads `collapsibleAbilities`. |
-| Overlaps | Damage from other buttons that we halve during a hold is logged unhalved. |
+| Overlaps | Damage from other buttons that we halve during a hold is logged unhalved. Its Trigger Log tab (2.1.2) only reacts to the Triggers module's decline flag; it shows nothing for the suite's own triggered actions. |
 
 ## Draw Steel: Triggers (`draw-steel-triggers`)
 
 | | |
 |---|---|
 | Stands down | With it active (and **Leave triggers to Draw Steel: Triggers** on) our triggered-action engine is off; our resource gains stand down too. |
+| Not verified | Off in both worlds and never live-tested with the suite. Its use-undo (2.0.6) refunds a triggered action by itself, which could refund twice against the suite's trigger budget: check that before turning it on. |
 
 ## Draw Steel: Resources UI (`draw-steel-resources-ui`)
 

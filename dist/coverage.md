@@ -1,4 +1,4 @@
-# stef-ds-automation 1.2.3: coverage of Draw Steel 1.2.1
+# stef-ds-automation 1.2.4: coverage of Draw Steel 1.2.3
 
 177 overlays (14 monster-specific); 12 overlays with triggers, 2 with trackers, 6 with summons, 7 with areas, 9 with resource gains.
 "overlay" = the library adds automation (\* = the system describes nothing structured for it);
@@ -9,7 +9,7 @@
 | (character-options) | 9 | 1 | 4 | 4 |
 | (origins) | 17 | 1 | 6 | 10 |
 | Basic Abilities | 15 | 5 | 4 | 6 |
-| Beastheart | 58 | 0 | 41 | 17 |
+| Beastheart | 59 | 0 | 42 | 17 |
 | Censor | 46 | 15 | 23 | 8 |
 | Conduit | 68 | 7 | 35 | 26 |
 | Elementalist | 53 | 14 | 23 | 16 |

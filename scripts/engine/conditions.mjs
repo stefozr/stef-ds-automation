@@ -4,7 +4,7 @@
  * Plain statuses and item-embedded effects go through the system's own
  * AppliedPowerRollEffect#applyEffect, called with ONE explicit target per call: this sidesteps the
  * system's `combatant ??=` bug that gives every target of a multi-target call the first target's
- * combatant (draw-steel.mjs:20755-20758), and explicit targets pass straight through Combat Tools'
+ * combatant (draw-steel.mjs:20800-20803), and explicit targets pass straight through Combat Tools'
  * MIXED wrapper (system-patches.mjs:275).
  *
  * Targeted statuses (frightened, taunted, grabbed) take their route (Milestone 8, docs/M8-DESIGN.md §3.1): the

@@ -9,7 +9,7 @@ const { execFileSync } = require("child_process");
 const RESERVED_RULES = [
   /SpecialEffect\??\.(summon|portfolioSummon)\s*=(?!=)/,
   /MessagePart\??\.(targetResult|fall)\s*=(?!=)/,
-  /data-action=["']performSummon["']/,
+  /<[^>]*data-action=["']performSummon["']/, // a rendered control; a selector that hides the system's button (ui/ct-duplicates.mjs) is fine
   /\bperformSummon\s*:\s*this\.#/,
   /registerPromptType\(\s*["'](summon|portfolioSummon|targetResult|fall)["']/,
   /setFlag\(\s*["']draw-steel["']\s*,\s*["']summoner["']/,
@@ -90,7 +90,7 @@ for (const f of ["module.json", "lang/en.json"]) {
   catch (e) { fail(`json ${f}: ${e.message}`); }
 }
 const manifest = json["module.json"];
-for (const p of [...(manifest.esmodules ?? []), ...(manifest.styles ?? []), ...(manifest.languages ?? []).map(l => l.path)]) {
+for (const p of [...(manifest.esmodules ?? []), ...(manifest.styles ?? []).map(s => s?.src ?? s), ...(manifest.languages ?? []).map(l => l.path)]) {
   if (!fs.existsSync(path.join(ROOT, p))) fail(`manifest path missing: ${p}`);
 }
 

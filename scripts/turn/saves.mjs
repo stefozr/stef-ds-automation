@@ -1,7 +1,7 @@
 /**
  * Saving throws at the end of a turn (Milestone 2).
  *
- * The system's `_onEndTurn` (draw-steel.mjs:12094-12103, deduplicated by turn/lifecycle.mjs) calls
+ * The system's `_onEndTurn` (draw-steel.mjs:12115-12124, deduplicated by turn/lifecycle.mjs) calls
  * `SavingThrowManager.delegateSavingThrow(effect)` for every "save ends" effect, without awaiting.
  * We wrap that static method (MIXED) and roll by policy:
  *   - creatures with a player owner (world setting `heroSaves`, default "prompt"): the owner's client

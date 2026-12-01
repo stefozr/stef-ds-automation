@@ -17,7 +17,7 @@
  *    Tools' area hook) or on Combat Tools' purifying fire button marks its targets as halved for the external
  *    hold (`markHalfClick`), whatever the lock setting.
  * 6. Combat Tools 1.2.7 advanced enrichers (world setting `advancedEnrichers`, default on) replace Target Damage's
- *    apply rows with per-target faces and value chips in the card text (advanced-enrichers.mjs:1345-1438). A click
+ *    apply rows with per-target faces and value chips in the card text (advanced-enrichers.mjs:1344-1383). A click
  *    that would repeat one of our applied (or held) ops for that target is swallowed the same way: an `[[/apply]]`
  *    chip by its status (as Target Damage's apply rows were), every other kind only by the library ops we planned
  *    from the effect text. Our power-roll rows never come from the text, so its extra damage stays free (live §27).
@@ -50,10 +50,10 @@ const FM_BUTTONS = '[data-dsct-action="dsct-fm"]';
 /** Combat Tools' per-target forced movement rows inside Target Damage's panel (dstd-compat.mjs:1690-1793). */
 const FM_ROW = "[data-dsct-fm-key]";
 const FM_ROW_APPLY = `${FM_ROW} > button:first-child`;
-/** A Combat Tools advanced enricher in the card text; `data-adv-kind` names its kind (advanced-enrichers.mjs:1428-1430). */
+/** A Combat Tools advanced enricher in the card text; `data-adv-kind` names its kind (advanced-enrichers.mjs:1427-1429). */
 const ENRICHER = "enriched-content.dsct-adv";
 /**
- * Our op kinds each advanced enricher kind would repeat (advanced-enrichers.mjs:935), and which of them: `[[/apply]]`
+ * Our op kinds each advanced enricher kind would repeat (advanced-enrichers.mjs:934), and which of them: `[[/apply]]`
  * by its status or effect uuid (`link`), the others only ops our library planned from the text (`lib`).
  */
 const fromText = o => !!o.lib;
@@ -180,7 +180,7 @@ export function blockingEnricherOp(message, kindId, uuids, link = null) {
 }
 
 /**
- * The token uuids an advanced enricher click applies to (Combat Tools' onClick, advanced-enrichers.mjs:1345-1380):
+ * The token uuids an advanced enricher click applies to (Combat Tools' onClick, advanced-enrichers.mjs:1344-1379):
  * a face, a value chip, the user's targets on Shift+click, null for a plain link click (all its targets), [] for
  * anything that applies nothing (tools, a face Combat Tools applied, whose click undoes it).
  */
